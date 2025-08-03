@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- [FIREBASE SDK] Tambahkan skrip-skrip ini -->
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+
+<!-- [FIREBASE INIT] Inisialisasi Firebase dengan konfigurasi Anda -->
+<script>
+  // Ganti dengan konfigurasi dari proyek Firebase Anda
+  const firebaseConfig = {
+    apiKey: "AIzaSy...", // <-- GANTI DENGAN KUNCI ANDA
+    authDomain: "proyek-anda.firebaseapp.com", // <-- GANTI
+    projectId: "proyek-anda", // <-- GANTI
+    storageBucket: "proyek-anda.appspot.com", // <-- GANTI
+    messagingSenderId: "...", // <-- GANTI
+    appId: "..." // <-- GANTI
+  };
+
+  // Inisialisasi Firebase
+  firebase.initializeApp(firebaseConfig);
+
+  // Membuat instance layanan Firebase untuk digunakan di script.js
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+</script>
+<!-- Batas akhir kode Firebase -->
+ 
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Pelaporan Kesalahan</title>
+    <link rel="icon" href="https://i.imgur.com/WcJh5kz.png" type="image/png">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">
+             <img src="https://i.imgur.com/WcJh5kz.png" alt="Logo">
+            <h3>Admin Panel</h3>
+        </div>
+        <nav>
+            <ul>
+                <li class="active" data-page="dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</li>
+                <li data-page="data-kesalahan"><i class="fas fa-exclamation-triangle"></i> Data Kesalahan</li>
+                <li data-page="data-staff"><i class="fas fa-users"></i> Data Staff All</li>
+                <li data-page="data-users" class="admin-only"><i class="fas fa-user-shield"></i> Users</li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+             <button id="settings-button" class="settings-button"><i class="fas fa-cog"></i> Pengaturan</button>
+             <button id="logout-button" class="logout-button"><i class="fas fa-sign-out-alt"></i> Logout</button>
+        </div>
+    </div>
+
+    <main class="main-content">
+        <header>
+            <h2 id="page-title">Dashboard</h2>
+            <div class="header-actions">
+                 <div id="dark-mode-toggle" class="dark-mode-toggle"><i class="fas fa-moon"></i></div>
+                <span id="welcome-user"></span>
+            </div>
+        </header>
+
+        <!-- Halaman -->
+        <section id="dashboard" class="page active">
+            <div class="card-container">
+                <div class="card"><h3>Total Staff Aktif</h3><p id="total-staff">0</p></div>
+                <div class="card"><h3>Total CS</h3><p id="total-cs">0</p></div>
+                <div class="card"><h3>Total Kapten</h3><p id="total-kapten">0</p></div>
+                <div class="card"><h3>Total Kasir</h3><p id="total-kasir">0</p></div>
+            </div>
+            <div class="table-wrapper" style="margin-top: 30px;">
+                <h3 style="margin-bottom: 15px; color: var(--text-light);">DATA POIN KESALAHAN</h3>
+                <table><thead><tr><th>Nama Staff</th><th>Passport / ID</th><th>Jabatan</th><th>Total Poin Kesalahan</th></tr></thead><tbody id="poin-staff-tbody"></tbody></table>
+            </div>
+        </section>
+        
+        <section id="data-kesalahan" class="page">
+             <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                <button id="add-kesalahan-btn" class="neon-button business-admin-only">Tambah Data Kesalahan</button>
+                <button id="delete-all-kesalahan-btn" class="logout-button">Hapus Semua Laporan</button>
+                <input type="text" id="filter-kesalahan" placeholder="Filter berdasarkan nama staff..." onkeyup="renderKesalahanTable()" style="margin-bottom: 0;">
+            </div>
+            <div class="table-wrapper">
+                <!-- Kolom "Poin" telah dihapus dari header tabel ini -->
+                <table><thead><tr><th>Staff</th><th>Perihal</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody id="kesalahan-table-body"></tbody></table>
+            </div>
+        </section>
+
+        <section id="data-staff" class="page">
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                <button id="add-staff-btn" class="neon-button business-admin-only">Tambah Staff Baru</button>
+                <button id="export-staff-btn" class="settings-button business-admin-only"><i class="fas fa-file-excel"></i> Export All Data</button>
+            </div>
+             <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nama Staff</th>
+                            <th>Passport/ID</th>
+                            <th>Email</th>
+                            <th>Peran</th>
+                            <th>Masa Kerja</th>
+                            <th>Tanggal Lahir</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staff-table-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="data-users" class="page admin-only">
+             <div class="table-wrapper">
+                <h3>Manajemen Pengguna</h3>
+                <table>
+                    <thead><tr><th>Nama</th><th>Email</th><th>Status</th><th>Role</th><th>Aksi</th></tr></thead>
+                    <tbody id="users-table-body"></tbody>
+                </table>
+             </div>
+             <div id="danger-zone" style="margin-top: 30px; border-top: 1px solid var(--border-color-dark); padding-top: 20px;">
+                <h4>Zona Berbahaya</h4>
+                <button id="reset-users-btn" class="logout-button">Reset All Non-Master Accounts</button>
+                <p style="font-size: 12px; color: #888; margin-top: 10px;">Aksi ini akan menghapus semua akun yang terdaftar kecuali akun Master.</p>
+             </div>
+        </section>
+    </main>
+    
+    <!-- MODAL (Pop-up Forms) -->
+    <div id="modal-container" class="modal-container">
+        <!-- ... Modal lainnya ... -->
+        <div id="staff-modal" class="modal-content"> <span class="close-btn">×</span> <h3 id="staff-modal-title">Tambah Staff Baru</h3> <form id="staff-form"> <input type="hidden" id="staff-id"> <input type="text" id="staff-nama" placeholder="Nama Staff" required> <input type="text" id="staff-passport" placeholder="Passport / ID Staff" required> <input type="email" id="staff-email" placeholder="Email" required> <select id="staff-peran" required> <option value="">Pilih Peran...</option><option value="CS">CS</option><option value="Kapten">Kapten</option><option value="Kasir">Kasir</option><option value="Admin">Admin</option> </select> <label for="staff-masakerja">Mulai Bekerja Tanggal:</label> <input type="text" id="staff-masakerja" placeholder="Contoh: 20 Dec 2020" required> <label for="staff-tgllahir">Tanggal Lahir:</label> <input type="text" id="staff-tgllahir" placeholder="Contoh: 15 Jan 1995" required> <button type="submit">Simpan</button> </form> </div>
+        <div id="kesalahan-modal" class="modal-content"> <span class="close-btn">×</span> <h3>Tambah Laporan dari Note</h3> <form id="kesalahan-form"> <p style="font-size: 14px; color: #888; margin-bottom: 10px;">Cukup salin dan tempel seluruh teks laporan di bawah ini.</p> <select id="kesalahan-jenis" required> <option value="">Pilih Jenis Kesalahan</option><option value="DEPOSIT">DEPOSIT</option><option value="WITHDRAW">WITHDRAW</option><option value="TELAT">TELAT</option> </select> <textarea id="laporan-note" placeholder="Info :\nPerihal :\nStaff :" required></textarea> <button type="submit">Simpan & Filter Laporan</button> </form> </div>
+        <div id="user-modal" class="modal-content"> <span class="close-btn">×</span> <h3>Edit Pengguna</h3> <form id="user-form"> <label>Email (Tidak bisa diubah)</label><input type="email" id="user-email-edit" readonly style="background-color: #ddd; cursor: not-allowed;"> <label for="user-nama-edit">Nama Pengguna</label><input type="text" id="user-nama-edit" placeholder="Nama Pengguna" required> <label for="user-role-edit">Role</label> <select id="user-role-edit" required> <option value="Master">Master</option><option value="Leader">Leader</option><option value="CS Line">CS Line</option><option value="CS Chat">CS Chat</option><option value="Kapten">Kapten</option><option value="Kasir">Kasir</option> </select> <button type="submit">Simpan Perubahan</button> </form> </div>
+        <div id="settings-modal" class="modal-content"> <span class="close-btn">×</span> <h3>Pengaturan Akun</h3> <form id="settings-form"> <label for="settings-nama">Nama Pengguna</label> <input type="text" id="settings-nama" required> <label for="settings-password">Password Baru (kosongkan jika tidak diubah)</label> <input type="password" id="settings-password" placeholder="••••••••"> <label for="settings-password-confirm">Konfirmasi Password Baru</label> <input type="password" id="settings-password-confirm" placeholder="••••••••"> <button type="submit">Simpan Perubahan</button> </form> </div>
+        <div id="detail-modal" class="modal-content"> <span class="close-btn">×</span> <h3>Detail Laporan</h3> <pre id="detail-content"></pre> </div>
+        
+        <!-- =============================================== -->
+        <!-- MODAL EDIT LAPORAN KESALAHAN (DIPERBARUI) -->
+        <!-- =============================================== -->
+        <div id="edit-kesalahan-modal" class="modal-content">
+             <span class="close-btn">×</span>
+            <h3>Edit Laporan Kesalahan</h3>
+            <form id="edit-kesalahan-form">
+                <input type="hidden" id="edit-kesalahan-id">
+                
+                <label for="edit-kesalahan-staff">Staff</label>
+                <input type="text" id="edit-kesalahan-staff" required>
+
+                <label for="edit-kesalahan-perihal">Perihal</label>
+                <input type="text" id="edit-kesalahan-perihal" required>
+                
+                <!-- Input untuk Poin telah dihapus dari sini -->
+
+                <label for="edit-kesalahan-note">Catatan Lengkap (Note Asli)</label>
+                <textarea id="edit-kesalahan-note"></textarea>
+                
+                <button type="submit">Simpan Perubahan</button>
+            </form>
+        </div>
+        <!-- =============================================== -->
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
